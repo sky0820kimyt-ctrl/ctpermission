@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>조영제 동의서 분석</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #f7f9fc;
+    --border: #dde3ec;
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --danger: #dc2626;
+    --danger-light: #fef2f2;
+    --warning: #d97706;
+    --warning-light: #fffbeb;
+    --success: #16a34a;
+    --success-light: #f0fdf4;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --text-light: #94a3b8;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+
+  .header-icon {
+    width: 36px; height: 36px;
+    background: var(--primary);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 18px;
+  }
+
+  header h1 { font-size: 16px; font-weight: 700; color: var(--text); }
+  header p { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+  /* Upload Section */
+  .upload-card {
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 48px 32px;
+    text-align: center;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+  .upload-card:hover, .upload-card.dragover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
+  .upload-icon { font-size: 40px; margin-bottom: 12px; }
+  .upload-card h2 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .upload-card p { color: var(--text-muted); font-size: 13px; }
+
+  #fileInput { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-outline {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { background: var(--surface2); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* Column Mapping */
+  .mapping-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .mapping-card h3 {
+    font-size: 14px; font-weight: 700;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap-8px;
+    color: var(--text);
+  }
+  .mapping-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .mapping-item label {
+    display: block; font-size: 12px;
+    font-weight: 600; color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .mapping-item .required { color: var(--danger); }
+  .mapping-item select {
+    width: 100%; padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px; font-size: 13px;
+    background: var(--surface); color: var(--text);
+    cursor: pointer;
+  }
+  .mapping-item select:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  }
+
+  .mapping-actions {
+    margin-top: 16px; display: flex; gap: 10px; align-items: center;
+  }
+
+  /* Stats Summary */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    box-shadow: var(--shadow);
+  }
+  .stat-card .label {
+    font-size: 11px; font-weight: 700;
+    color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 6px;
+  }
+  .stat-card .value {
+    font-size: 28px; font-weight: 800;
+    line-height: 1; margin-bottom: 4px;
+  }
+  .stat-card .sub { font-size: 12px; color: var(--text-muted); }
+  .stat-card.danger { border-left: 3px solid var(--danger); }
+  .stat-card.danger .value { color: var(--danger); }
+  .stat-card.success { border-left: 3px solid var(--success); }
+  .stat-card.success .value { color: var(--success); }
+  .stat-card.warning { border-left: 3px solid var(--warning); }
+  .stat-card.warning .value { color: var(--warning); }
+  .stat-card.info { border-left: 3px solid var(--primary); }
+  .stat-card.info .value { color: var(--primary); }
+
+  /* Results Section */
+  .results-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .results-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2);
+  }
+  .results-header h3 { font-size: 14px; font-weight: 700; }
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 8px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+  }
+  .badge-danger { background: var(--danger-light); color: var(--danger); }
+  .badge-success { background: var(--success-light); color: var(--success); }
+  .badge-warning { background: var(--warning-light); color: var(--warning); }
+  .badge-info { background: var(--primary-light); color: var(--primary); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: var(--surface2);
+    font-size: 11px; font-weight: 700;
+    color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .td-mismatch { background: var(--danger-light) !important; }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 7px; border-radius: 4px;
+    font-size: 11px; font-weight: 600;
+  }
+  .tag-y { background: var(--success-light); color: var(--success); }
+  .tag-n { background: #f1f5f9; color: var(--text-muted); }
+  .tag-enhance { background: var(--primary-light); color: var(--primary); }
+  .tag-mismatch { background: var(--danger-light); color: var(--danger); }
+
+  /* Consent Calc */
+  .consent-section { margin-bottom: 20px; }
+  .consent-table td:first-child { font-weight: 600; }
+  .consent-detail {
+    font-size: 11px; color: var(--text-muted); margin-top: 2px;
+  }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; padding: 16px 20px 0; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  .tab {
+    padding: 8px 14px; border-radius: 6px 6px 0 0;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1px solid transparent;
+    border-bottom: none; color: var(--text-muted);
+    background: transparent; transition: all 0.15s;
+    position: relative; bottom: -1px;
+  }
+  .tab.active {
+    background: var(--surface); color: var(--primary);
+    border-color: var(--border); border-bottom-color: var(--surface);
+  }
+  .tab-content { padding: 20px; display: none; }
+  .tab-content.active { display: block; }
+
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 32px; margin-bottom: 10px; }
+
+  .section-title {
+    font-size: 13px; font-weight: 700;
+    color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 10px;
+  }
+
+  .alert {
+    padding: 10px 14px; border-radius: 6px;
+    font-size: 13px; margin-bottom: 12px;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .alert-info { background: var(--primary-light); color: var(--primary); border: 1px solid #bfdbfe; }
+  .alert-warning { background: var(--warning-light); color: var(--warning); border: 1px solid #fde68a; }
+
+  .file-info {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    background: var(--primary-light);
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 13px; color: var(--primary);
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    .container { padding: 16px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .mapping-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">💉</div>
+  <div>
+    <h1>조영제 동의서 분석</h1>
+    <p>with enhance 처방 vs 동의서 Y 불일치 검출 및 동의서 통계</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Upload -->
+  <div class="upload-card" id="uploadCard" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon">📂</div>
+    <h2>엑셀 파일을 업로드하세요</h2>
+    <p>클릭하거나 파일을 여기에 끌어다 놓으세요 (.xlsx, .xls)</p>
+    <br>
+    <span class="btn btn-primary" style="pointer-events:none">파일 선택</span>
+  </div>
+  <input type="file" id="fileInput" accept=".xlsx,.xls">
+
+  <!-- Column Mapping -->
+  <div class="mapping-card hidden" id="mappingSection">
+    <h3>📋 컬럼 매핑 설정</h3>
+    <div class="file-info" id="fileInfo"></div>
+    <div class="alert alert-info">
+      ℹ️ 엑셀 파일에서 읽어온 컬럼 목록입니다. 각 항목에 맞는 컬럼을 선택해 주세요.
+    </div>
+    <div class="mapping-grid">
+      <div class="mapping-item">
+        <label>등록번호 <span class="required">*</span></label>
+        <select id="col_id"></select>
+      </div>
+      <div class="mapping-item">
+        <label>환자성명 <span class="required">*</span></label>
+        <select id="col_name"></select>
+      </div>
+      <div class="mapping-item">
+        <label>진료과 <span class="required">*</span></label>
+        <select id="col_dept"></select>
+      </div>
+      <div class="mapping-item">
+        <label>처방명 <span class="required">*</span></label>
+        <select id="col_exam"></select>
+      </div>
+      <div class="mapping-item">
+        <label>동의서 <span class="required">*</span></label>
+        <select id="col_consent"></select>
+      </div>
+    </div>
+    <div class="mapping-actions">
+      <button class="btn btn-primary" onclick="runAnalysis()">🔍 분석 실행</button>
+      <button class="btn btn-outline" onclick="resetAll()">↩ 다시 업로드</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="resultsSection" class="hidden">
+
+    <!-- Stats -->
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <!-- Tabs -->
+    <div class="results-card">
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('mismatch')">⚠️ 불일치 목록</button>
+        <button class="tab" onclick="switchTab('consent')">📄 동의서 산출</button>
+        <button class="tab" onclick="switchTab('all')">📋 전체 데이터</button>
+      </div>
+
+      <!-- 불일치 탭 -->
+      <div class="tab-content active" id="tab-mismatch">
+        <div id="mismatchContent"></div>
+      </div>
+
+      <!-- 동의서 산출 탭 -->
+      <div class="tab-content" id="tab-consent">
+        <div id="consentContent"></div>
+      </div>
+
+      <!-- 전체 데이터 탭 -->
+      <div class="tab-content" id="tab-all">
+        <div id="allContent"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let rawData = [];
+let headers = [];
+
+// Drag & Drop
+const uploadCard = document.getElementById('uploadCard');
+uploadCard.addEventListener('dragover', e => { e.preventDefault(); uploadCard.classList.add('dragover'); });
+uploadCard.addEventListener('dragleave', () => uploadCard.classList.remove('dragover'));
+uploadCard.addEventListener('drop', e => {
+  e.preventDefault(); uploadCard.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+});
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+});
+
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(e.target.result, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const json = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+    if (json.length < 2) { alert('데이터가 없는 파일입니다.'); return; }
+
+    headers = json[0].map(h => String(h).trim());
+    rawData = json.slice(1).map(row => {
+      const obj = {};
+      headers.forEach((h, i) => obj[h] = String(row[i] ?? '').trim());
+      return obj;
+    }).filter(row => headers.some(h => row[h] !== ''));
+
+    document.getElementById('fileInfo').innerHTML = `📄 <strong>${file.name}</strong> — ${rawData.length}행 읽음`;
+    setupMapping();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function setupMapping() {
+  const selects = ['col_id', 'col_name', 'col_dept', 'col_exam', 'col_consent'];
+  const defaults = {
+    col_id: ['등록번호', '환자번호', 'ID', '번호'],
+    col_name: ['환자성명', '환자명', '성명', '이름'],
+    col_dept: ['진료과', '임상부서', '처방과', '의뢰과', '부서'],
+    col_exam: ['처방명', '검사명', '처방', '검사'],
+    col_consent: ['동의서', '동의', 'consent', '조영제']
+  };
+
+  selects.forEach(sid => {
+    const sel = document.getElementById(sid);
+    sel.innerHTML = '<option value="">-- 선택 --</option>' +
+      headers.map(h => `<option value="${h}">${h}</option>`).join('');
+    // auto-match
+    const key = defaults[sid].find(k => headers.some(h => h.includes(k)));
+    if (key) {
+      const matched = headers.find(h => h.includes(key));
+      if (matched) sel.value = matched;
+    }
+  });
+
+  document.getElementById('uploadCard').classList.add('hidden');
+  document.getElementById('mappingSection').classList.remove('hidden');
+  document.getElementById('resultsSection').classList.add('hidden');
+}
+
+function getCol(id) { return document.getElementById(id).value; }
+
+function runAnalysis() {
+  const colId = getCol('col_id'), colName = getCol('col_name'),
+        colDept = getCol('col_dept'), colExam = getCol('col_exam'),
+        colConsent = getCol('col_consent');
+
+  if (!colId || !colName || !colDept || !colExam || !colConsent) {
+    alert('모든 컬럼을 선택해 주세요.'); return;
+  }
+
+  // Annotate each row
+  const analyzed = rawData.map((row, i) => {
+    const exam = row[colExam] || '';
+    const consent = (row[colConsent] || '').toUpperCase();
+    const isEnhance = /with\s*enhance/i.test(exam);
+    const isY = consent === 'Y';
+    const mismatch = isEnhance && !isY;
+    return { ...row, _idx: i + 2, _isEnhance: isEnhance, _isY: isY, _mismatch: mismatch };
+  });
+
+  // Stats
+  const totalRows = analyzed.length;
+  const enhanceRows = analyzed.filter(r => r._isEnhance);
+  const yRows = analyzed.filter(r => r._isY);
+  const mismatchRows = analyzed.filter(r => r._mismatch);
+
+  // Consent calculation logic
+  // For each patient (by 등록번호), group their enhance prescriptions
+  // Same patient + same dept → 1 consent
+  // Same patient + different dept → separate consents
+  const patientMap = {};
+  enhanceRows.forEach(row => {
+    const pid = row[colId];
+    const dept = row[colDept];
+    if (!patientMap[pid]) patientMap[pid] = { name: row[colName], depts: new Set(), rows: [] };
+    patientMap[pid].depts.add(dept);
+    patientMap[pid].rows.push(row);
+  });
+
+  let totalConsentNeeded = 0;
+  const consentDetail = [];
+  Object.entries(patientMap).forEach(([pid, info]) => {
+    const needed = info.depts.size; // 1 per dept
+    totalConsentNeeded += needed;
+    consentDetail.push({
+      pid, name: info.name,
+      depts: [...info.depts],
+      needed,
+      exams: info.rows.map(r => ({ dept: r[colDept], exam: r[colExam], consent: r[colConsent] }))
+    });
+  });
+
+  renderStats({ totalRows, enhanceCount: enhanceRows.length, yCount: yRows.length, mismatchCount: mismatchRows.length, totalConsentNeeded, patientCount: Object.keys(patientMap).length });
+  renderMismatch(mismatchRows, colId, colName, colDept, colExam, colConsent);
+  renderConsent(consentDetail);
+  renderAll(analyzed, colId, colName, colDept, colExam, colConsent);
+
+  document.getElementById('resultsSection').classList.remove('hidden');
+  document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderStats({ totalRows, enhanceCount, yCount, mismatchCount, totalConsentNeeded, patientCount }) {
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card info">
+      <div class="label">전체 처방</div>
+      <div class="value">${totalRows.toLocaleString()}</div>
+      <div class="sub">건</div>
+    </div>
+    <div class="stat-card info">
+      <div class="label">with enhance 처방</div>
+      <div class="value">${enhanceCount.toLocaleString()}</div>
+      <div class="sub">건 (조영제 처방)</div>
+    </div>
+    <div class="stat-card success">
+      <div class="label">동의서 Y</div>
+      <div class="value">${yCount.toLocaleString()}</div>
+      <div class="sub">건</div>
+    </div>
+    <div class="stat-card danger">
+      <div class="label">불일치 (누락 의심)</div>
+      <div class="value">${mismatchCount.toLocaleString()}</div>
+      <div class="sub">건 — enhance인데 Y 아님</div>
+    </div>
+    <div class="stat-card warning">
+      <div class="label">동의서 필요 (산출)</div>
+      <div class="value">${totalConsentNeeded.toLocaleString()}</div>
+      <div class="sub">장 (${patientCount}명 / 진료과 기준)</div>
+    </div>
+  `;
+}
+
+function renderMismatch(rows, colId, colName, colDept, colExam, colConsent) {
+  const el = document.getElementById('mismatchContent');
+  if (rows.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">✅</div><p>불일치 항목이 없습니다.<br>모든 with enhance 처방에 동의서 Y가 확인되었습니다.</p></div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div class="alert alert-warning">⚠️ 아래 ${rows.length}건은 처방명에 "with enhance"가 포함되어 있으나 동의서 Y가 확인되지 않습니다.</div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>행</th><th>등록번호</th><th>환자성명</th><th>진료과</th>
+        <th>처방명</th><th>동의서</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td style="color:var(--text-muted)">${r._idx}</td>
+            <td>${r[colId]}</td>
+            <td>${r[colName]}</td>
+            <td>${r[colDept]}</td>
+            <td><span class="tag tag-enhance">enhance</span> ${escHtml(r[colExam])}</td>
+            <td><span class="tag tag-mismatch">${r[colConsent] || '(없음)'}</span></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    </div>`;
+}
+
+function renderConsent(detail) {
+  const el = document.getElementById('consentContent');
+  const total = detail.reduce((s, d) => s + d.needed, 0);
+  el.innerHTML = `
+    <div class="alert alert-info">ℹ️ 동일 환자라도 진료과가 다르면 동의서를 별도로 산출합니다. 같은 진료과 내 복수 처방은 1장으로 갈음합니다.</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">총 <strong style="color:var(--warning);font-size:16px">${total}장</strong> 동의서 필요 (with enhance 처방 환자 ${detail.length}명)</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>등록번호</th><th>환자성명</th><th>진료과(들)</th>
+        <th style="text-align:center">필요 동의서</th><th>처방 내역</th>
+      </tr></thead>
+      <tbody>
+        ${detail.map(d => `
+          <tr>
+            <td>${d.pid}</td>
+            <td>${d.name}</td>
+            <td>${d.depts.map(dep => `<span class="tag tag-enhance" style="margin:1px">${escHtml(dep)}</span>`).join(' ')}</td>
+            <td style="text-align:center;font-weight:700;color:${d.needed > 1 ? 'var(--warning)' : 'var(--success)'}">
+              ${d.needed}장${d.needed > 1 ? ' ⚠️' : ''}
+            </td>
+            <td>
+              ${d.exams.map(e => `<div style="font-size:12px;margin-bottom:2px">
+                <span style="color:var(--text-muted)">[${escHtml(e.dept)}]</span> ${escHtml(e.exam)}
+                <span class="tag ${e.consent?.toUpperCase()==='Y'?'tag-y':'tag-n'}" style="margin-left:4px">${e.consent||'없음'}</span>
+              </div>`).join('')}
+            </td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    </div>`;
+}
+
+function renderAll(rows, colId, colName, colDept, colExam, colConsent) {
+  const el = document.getElementById('allContent');
+  el.innerHTML = `
+    <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>행</th><th>등록번호</th><th>환자성명</th><th>진료과</th>
+        <th>처방명</th><th>동의서</th><th>상태</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr class="${r._mismatch ? 'td-mismatch' : ''}">
+            <td style="color:var(--text-muted)">${r._idx}</td>
+            <td>${r[colId]}</td>
+            <td>${r[colName]}</td>
+            <td>${escHtml(r[colDept])}</td>
+            <td>${r._isEnhance ? `<span class="tag tag-enhance">enhance</span> ` : ''}${escHtml(r[colExam])}</td>
+            <td><span class="tag ${r._isY ? 'tag-y' : 'tag-n'}">${r[colConsent] || '-'}</span></td>
+            <td>${r._mismatch ? '<span class="tag tag-mismatch">불일치</span>' : r._isEnhance ? '<span class="tag tag-y">일치</span>' : '<span style="color:var(--text-light);font-size:11px">해당없음</span>'}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    </div>`;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['mismatch', 'consent', 'all'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function resetAll() {
+  rawData = []; headers = [];
+  document.getElementById('fileInput').value = '';
+  document.getElementById('uploadCard').classList.remove('hidden');
+  document.getElementById('mappingSection').classList.add('hidden');
+  document.getElementById('resultsSection').classList.add('hidden');
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
